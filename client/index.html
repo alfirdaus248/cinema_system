@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineMaster Pro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+
+    <style>
+        /* GLOBAL THEME */
+        body {
+            background-color: #121212;
+            font-family: 'Segoe UI', sans-serif;
+            color: #e0e0e0;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ffc107;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            min-height: 100vh;
+            background: #1a1a1a;
+            border-right: 1px solid #2d2d2d;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .nav-link {
+            color: #aaa;
+            margin-bottom: 5px;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            padding: 10px 15px;
+            cursor: pointer;
+        }
+
+        .nav-link:hover {
+            background-color: #2d2d2d;
+            color: #fff;
+            transform: translateX(5px);
+        }
+
+        .nav-link.active {
+            background-color: #ffc107 !important;
+            color: #000 !important;
+            font-weight: bold;
+            box-shadow: 0 0 10px rgba(255, 193, 7, 0.4);
+        }
+
+        /* CARDS */
+        .card {
+            background-color: #1e1e1e;
+            border: 1px solid #333;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-7px);
+            border-color: #ffc107;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .movie-poster {
+            height: 300px;
+            object-fit: cover;
+            border-bottom: 1px solid #333;
+        }
+
+        .card h5 {
+            color: #ffc107;
+        }
+
+        /* AUTH SCREEN */
+        .auth-container {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at center, #222 0%, #000 100%);
+        }
+
+        .auth-box {
+            width: 100%;
+            max-width: 400px;
+            padding: 30px;
+            background: #1a1a1a;
+            border-radius: 12px;
+            border: 1px solid #333;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+        }
+
+        /* UTILITIES */
+        .view-section {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        /* [FIXED] REMOVED !important SO JS CAN TOGGLE IT */
+        .admin-only-nav,
+        .admin-only-btn {
+            display: none;
+        }
+
+        .table-dark {
+            background-color: #1a1a1a;
+            --bs-table-bg: #1a1a1a;
+        }
+
+        .table-hover tbody tr:hover {
+            color: #ffc107;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* SEAT MAP STYLES */
+        .seat-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .seat {
+            height: 30px;
+            background: #444;
+            border-radius: 5px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 10px;
+            line-height: 30px;
+            color: #aaa;
+            transition: 0.2s;
+        }
+
+        .seat:hover {
+            background: #666;
+        }
+
+        .seat.selected {
+            background: #ffc107;
+            color: #000;
+            font-weight: bold;
+            border: 1px solid #fff;
+        }
+
+        .seat.taken {
+            background: #b02a37;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .screen-display {
+            width: 100%;
+            height: 5px;
+            background: #fff;
+            box-shadow: 0 0 10px #fff;
+            margin-bottom: 20px;
+            border-radius: 50%;
+        }
+
+        /* TICKET STYLING */
+        .ticket {
+            background: #fff;
+            color: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .ticket-left {
+            padding: 20px;
+            width: 70%;
+            border-right: 2px dashed #333;
+            position: relative;
+        }
+
+        .ticket-right {
+            width: 30%;
+            background: #ffc107;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        .ticket-left:before,
+        .ticket-left:after {
+            content: "";
+            position: absolute;
+            right: -10px;
+            width: 20px;
+            height: 20px;
+            background: #212529;
+            border-radius: 50%;
+        }
+
+        .ticket-left:before {
+            top: -10px;
+        }
+
+        .ticket-left:after {
+            bottom: -10px;
+        }
+
+        .qr-img {
+            width: 100%;
+            mix-blend-mode: multiply;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="authScreen" class="auth-container">
+        <div class="auth-box">
+            <h3 class="text-warning text-center mb-4"><i class="bi bi-film"></i> CineMaster</h3>
+            <div id="loginForm">
+                <h5 class="mb-3">Login</h5>
+                <input type="email" id="l_email" class="form-control mb-2" placeholder="Email">
+                <input type="password" id="l_pass" class="form-control mb-3" placeholder="Password">
+                <button class="btn btn-warning w-100 mb-2" onclick="auth_login()">Login</button>
+                <p class="text-center small text-secondary">Don't have an account? <a href="#"
+                        onclick="toggleAuth('register')">Register</a></p>
+            </div>
+            <div id="registerForm" style="display:none;">
+                <h5 class="mb-3">Create Account</h5>
+                <input type="text" id="r_name" class="form-control mb-2" placeholder="Full Name">
+                <input type="email" id="r_email" class="form-control mb-2" placeholder="Email">
+                <input type="password" id="r_pass" class="form-control mb-3" placeholder="Password">
+                <button class="btn btn-outline-warning w-100 mb-2" onclick="auth_register()">Register</button>
+                <p class="text-center small text-secondary">Already have an account? <a href="#"
+                        onclick="toggleAuth('login')">Login</a></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="appScreen" class="container-fluid" style="display:none;">
+        <div class="row">
+            <nav class="col-md-2 d-none d-md-block sidebar py-3">
+                <h4 class="text-warning text-center mb-4"><i class="bi bi-film"></i> CineMaster</h4>
+                <div class="text-center mb-4 text-secondary">
+                    <small>Welcome,</small><br><strong id="displayUsername">User</strong>
+                    <br><span class="badge bg-secondary" id="displayRole">Guest</span>
+                </div>
+                <div class="nav flex-column nav-pills">
+                    <a class="nav-link active admin-only-nav" onclick="showView('dashboard')"><i
+                            class="bi bi-speedometer2"></i> Dashboard</a>
+                    <a class="nav-link" onclick="showView('movies')"><i class="bi bi-camera-reels"></i> Movies</a>
+                    <a class="nav-link admin-only-nav" onclick="showView('studios')"><i class="bi bi-door-open"></i>
+                        Studios</a>
+                    <a class="nav-link" onclick="showView('schedule')"><i class="bi bi-calendar-event"></i> Schedule</a>
+                    <a class="nav-link" onclick="showView('bookings')"><i class="bi bi-ticket-perforated"></i> <span
+                            id="bookingLabel">Bookings</span></a>
+                    <hr>
+                    <a class="nav-link text-danger" onclick="auth_logout()"><i class="bi bi-box-arrow-left"></i>
+                        Logout</a>
+                </div>
+            </nav>
+
+            <main class="col-md-10 ms-sm-auto px-md-4 py-4">
+                <div id="dashboard" class="view-section">
+                    <h2>Admin Dashboard</h2>
+                    <div class="row g-4 mt-2">
+                        <div class="col-md-4">
+                            <div class="card p-3 border-warning">
+                                <h5>Total Sales</h5>
+                                <h2 class="text-warning" id="dash_rev">$0</h2>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card p-3 border-primary">
+                                <h5>Tickets Sold</h5>
+                                <h2 class="text-primary" id="dash_tix">0</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="movies" class="view-section">
+                    <div class="d-flex justify-content-between mb-4">
+                        <h2>Now Showing</h2>
+                        <button class="btn btn-warning admin-only-btn" data-bs-toggle="modal"
+                            data-bs-target="#addMovieModal">+ Add Movie</button>
+                    </div>
+                    <div class="row g-4" id="moviesGrid"></div>
+                </div>
+
+                <div id="studios" class="view-section">
+                    <div class="d-flex justify-content-between mb-4">
+                        <h2>Manage Studios</h2>
+                        <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#addStudioModal">+ New
+                            Studio</button>
+                    </div>
+                    <div class="row g-4" id="studiosGrid"></div>
+                </div>
+
+                <div id="schedule" class="view-section">
+                    <div class="d-flex justify-content-between mb-4">
+                        <h2>Showtimes</h2>
+                        <button class="btn btn-primary admin-only-btn" data-bs-toggle="modal"
+                            data-bs-target="#addShowModal">+ Schedule</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-hover">
+                            <tbody id="scheduleTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="bookings" class="view-section">
+                    <div class="d-flex justify-content-between mb-4">
+                        <h2 id="bookingTitle">All Sales</h2>
+                        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#bookingModal"
+                            onclick="prepareBookingModal()">Buy / Sell Ticket</button>
+                    </div>
+                    <table class="table table-dark table-striped">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>User</th>
+                                <th>Movie</th>
+                                <th>Seats</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookingsTable"></tbody>
+                    </table>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div class="modal fade" id="addMovieModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content bg-dark text-light">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Movie</h5><button type="button" class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body"><input id="m_title" class="form-control mb-2" placeholder="Title"><input
+                        id="m_genre" class="form-control mb-2" placeholder="Genre"><input type="number" id="m_duration"
+                        class="form-control mb-2" placeholder="Minutes"><input id="m_poster" class="form-control mb-2"
+                        placeholder="Poster URL"><input type="number" id="m_rating" class="form-control mb-2"
+                        placeholder="Rating (0-10)"><input type="date" id="m_release" class="form-control"></div>
+                <div class="modal-footer"><button class="btn btn-warning" onclick="api_addMovie()">Save</button></div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="addShowModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content bg-dark text-light">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Schedule</h5><button type="button" class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body"><select id="s_movie" class="form-select mb-2"></select><select id="s_studio"
+                        class="form-select mb-2"></select><input type="datetime-local" id="s_time"
+                        class="form-control mb-2"><input type="number" id="s_price" class="form-control"
+                        placeholder="Price"></div>
+                <div class="modal-footer"><button class="btn btn-primary" onclick="api_addSchedule()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="addStudioModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content bg-dark text-light">
+                <div class="modal-header">
+                    <h5 class="modal-title">Build New Studio</h5><button type="button" class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input id="st_name" class="form-control mb-2" placeholder="Name (e.g. VIP Lounge)">
+                    <div class="row">
+                        <div class="col-6">
+                            <input type="number" id="st_capacity" class="form-control mb-2" placeholder="Capacity">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" id="st_floor" class="form-control mb-2" placeholder="Floor Lvl"
+                                value="1">
+                        </div>
+                    </div>
+                    <label>Screen Type:</label>
+                    <select id="st_type" class="form-select">
+                        <option value="Standard">Standard</option>
+                        <option value="IMAX">IMAX</option>
+                        <option value="3D">3D</option>
+                        <option value="VIP">VIP (Recliners)</option>
+                    </select>
+                </div>
+                <div class="modal-footer"><button class="btn btn-warning" onclick="api_addStudio()">Build
+                        Studio</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="bookingModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content bg-dark text-light">
+                <div class="modal-header">
+                    <h5 class="modal-title">Select Seats</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="adminUserSelectDiv" class="mb-2" style="display:none;">
+                        <label>Customer:</label>
+                        <select id="b_userSelect" class="form-select"></select>
+                    </div>
+
+                    <label>Payment Method:</label>
+                    <select id="b_payment_method" class="form-select mb-2">
+                        <option value="paid">Credit Card (Pay Now)</option>
+                        <option value="pending">Pay at Counter</option>
+                    </select>
+
+                    <label>Showtime:</label>
+                    <select id="b_showtime" class="form-select mb-3" onchange="loadSeatMap()"></select>
+
+                    <div class="text-center text-secondary small mb-1">SCREEN</div>
+                    <div class="screen-display"></div>
+                    <div id="seatMap" class="seat-grid"></div>
+
+                    <div class="d-flex justify-content-between mt-3">
+                        <span>Selected: <b id="seatLabel" class="text-warning">None</b></span>
+                        <span>Total: <b id="priceLabel" class="text-success">$0.00</b></span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-success w-100" onclick="api_bookTicket()">Confirm Payment</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="ticketModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-transparent border-0">
+                <div class="ticket">
+                    <div class="ticket-left">
+                        <h5 class="text-uppercase fw-bold mb-0" id="t_movie">Movie</h5><small class="text-muted"
+                            id="t_genre">Genre</small>
+                        <div class="mt-3 row">
+                            <div class="col-6"><small class="text-muted">DATE</small><br><strong id="t_date"></strong>
+                            </div>
+                            <div class="col-6"><small class="text-muted">TIME</small><br><strong id="t_time"></strong>
+                            </div>
+                        </div>
+                        <div class="mt-2 row">
+                            <div class="col-6"><small class="text-muted">CINEMA</small><br><strong
+                                    id="t_studio"></strong></div>
+                            <div class="col-6"><small class="text-muted">SEATS</small><br><strong id="t_seats"
+                                    class="text-danger" style="font-size:1.2em;"></strong></div>
+                        </div>
+                        <div class="mt-3"><small class="text-muted">TOTAL PAID</small><br>
+                            <h4 class="fw-bold" id="t_price"></h4>
+                        </div>
+                    </div>
+                    <div class="ticket-right"><img id="t_qr" src="" class="qr-img" alt="QR"></div>
+                </div>
+                <div class="text-center mt-3"><button class="btn btn-outline-light rounded-pill"
+                        onclick="window.print()"><i class="bi bi-printer"></i> Print Ticket</button></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API = "http://localhost/cinema_system/server/api/";
+        let currentUser = JSON.parse(localStorage.getItem('user')) || null;
+
+        // --- AUTH ---
+        function init() {
+            if (currentUser) {
+                document.getElementById('authScreen').style.display = 'none';
+                document.getElementById('appScreen').style.display = 'block';
+                document.getElementById('displayUsername').innerText = currentUser.username;
+                document.getElementById('displayRole').innerText = currentUser.role.toUpperCase();
+                applyRoleUI();
+                if (currentUser.role === 'admin') showView('dashboard'); else showView('movies');
+            } else {
+                document.getElementById('authScreen').style.display = 'flex';
+                document.getElementById('appScreen').style.display = 'none';
+            }
+        }
+
+        function toggleAuth(type) {
+            document.getElementById('loginForm').style.display = type === 'login' ? 'block' : 'none';
+            document.getElementById('registerForm').style.display = type === 'register' ? 'block' : 'none';
+        }
+
+        async function auth_login() {
+            const email = document.getElementById('l_email').value;
+            const pass = document.getElementById('l_pass').value;
+            const res = await fetch(API + "login.php", { method: 'POST', body: JSON.stringify({ email: email, password: pass }) });
+            if (res.ok) {
+                const data = await res.json();
+                currentUser = { id: data.user_id, username: data.username, role: data.role };
+                localStorage.setItem('user', JSON.stringify(currentUser));
+                init();
+            } else { alert("Login Failed"); }
+        }
+
+        async function auth_register() {
+            const name = document.getElementById('r_name').value;
+            const email = document.getElementById('r_email').value;
+            const pass = document.getElementById('r_pass').value;
+            const res = await fetch(API + "register.php", { method: 'POST', body: JSON.stringify({ username: name, email: email, password: pass }) });
+            if (res.ok) { alert("Registered!"); toggleAuth('login'); } else { alert("Registration Failed"); }
+        }
+
+        function auth_logout() {
+            localStorage.removeItem('user');
+            currentUser = null;
+            location.reload();
+        }
+
+        // --- UI ---
+        function applyRoleUI() {
+            const isAdmin = currentUser.role === 'admin';
+            document.querySelectorAll('.admin-only-nav').forEach(el => el.style.display = isAdmin ? 'block' : 'none');
+            document.querySelectorAll('.admin-only-btn').forEach(el => el.style.display = isAdmin ? 'block' : 'none');
+            document.getElementById('bookingLabel').innerText = isAdmin ? "All Sales" : "My Tickets";
+            document.getElementById('bookingTitle').innerText = isAdmin ? "All Transaction History" : "My Ticket History";
+        }
+
+        function showView(id) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+            if (event && event.currentTarget) event.currentTarget.classList.add('active');
+
+            if (id === 'dashboard') loadDashboard();
+            if (id === 'movies') loadMovies();
+            if (id === 'studios') loadStudios();
+            if (id === 'schedule') loadSchedule();
+            if (id === 'bookings') loadBookings();
+        }
+
+        // --- DATA ---
+        async function loadDashboard() {
+            if (currentUser.role !== 'admin') return;
+            const bookings = await fetch(API + "bookings.php").then(r => r.json());
+            let total = 0; bookings.forEach(b => total += parseFloat(b.total_price));
+            document.getElementById('dash_rev').innerText = "$" + total.toFixed(2);
+            document.getElementById('dash_tix').innerText = bookings.length;
+        }
+
+        async function loadMovies() {
+            const movies = await fetch(API + "movies.php").then(r => r.json());
+            let html = ''; let opts = '';
+            movies.forEach(m => {
+                const deleteBtn = currentUser.role === 'admin' ? `<button class="btn btn-sm btn-danger w-100 mt-2" onclick="api_deleteMovie(${m.movie_id})"><i class="bi bi-trash"></i> Delete</button>` : '';
+                html += `<div class="col-md-3"><div class="card h-100 bg-dark border-secondary"><img src="${m.poster_url || 'https://via.placeholder.com/300'}" class="movie-poster card-img-top"><div class="card-body"><h5 class="text-warning">${m.title}</h5><small>${m.genre}</small>${deleteBtn}</div></div></div>`;
+                opts += `<option value="${m.movie_id}">${m.title}</option>`;
+            });
+            document.getElementById('moviesGrid').innerHTML = html;
+            document.getElementById('s_movie').innerHTML = opts;
+        }
+
+        async function loadStudios() {
+            const studios = await fetch(API + "studios.php").then(r => r.json());
+            let html = '';
+
+            studios.forEach(s => {
+                let icon = 'bi-display';
+                if (s.screen_type === 'IMAX') icon = 'bi-aspect-ratio';
+                if (s.screen_type === 'VIP') icon = 'bi-armchair';
+
+                // LOGIC: Is it active?
+                const isActive = s.is_active == 1;
+                const statusColor = isActive ? 'text-success' : 'text-danger';
+                const statusText = isActive ? 'Operational' : 'Maintenance';
+                const opacity = isActive ? '1' : '0.6';
+
+                // LOGIC: Toggle Button
+                const toggleAction = isActive ? 0 : 1;
+                const toggleIcon = isActive ? 'bi-cone-striped' : 'bi-check-circle';
+                const toggleBtnClass = isActive ? 'btn-outline-warning' : 'btn-outline-success';
+                const toggleLabel = isActive ? 'Close' : 'Open';
+
+                html += `
+            <div class="col-md-4">
+                <div class="card h-100 bg-dark border-secondary p-3" style="opacity: ${opacity}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h4 class="text-warning mb-0"><i class="bi ${icon}"></i> ${s.name}</h4>
+                            <small class="text-secondary">${s.screen_type} | Floor ${s.floor_level}</small>
+                        </div>
+                        <h2 class="text-light">${s.capacity}</h2>
+                    </div>
+                    
+                    <div class="mt-2 mb-2">
+                        <small class="${statusColor} fw-bold"><i class="bi bi-circle-fill" style="font-size:8px;"></i> ${statusText}</small>
+                    </div>
+
+                    <div class="mt-2 text-end">
+                        <button class="btn btn-sm ${toggleBtnClass} me-1" onclick="api_toggleStudio(${s.studio_id}, ${toggleAction})">
+                            <i class="bi ${toggleIcon}"></i> ${toggleLabel}
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="api_deleteStudio(${s.studio_id})">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>`;
+            });
+            document.getElementById('studiosGrid').innerHTML = html;
+        }
+
+        async function loadSchedule() {
+            // [FIX] Load Movies data so the dropdown #s_movie is populated
+            await loadMovies();
+
+            // 1. Load Studios (Populate Dropdown #s_studio)
+            const studios = await fetch(API + "studios.php").then(r => r.json());
+            let sOpts = '';
+            studios.forEach(s => {
+                // Only show active studios in the dropdown
+                if (s.is_active == 1) {
+                    sOpts += `<option value="${s.studio_id}">${s.name} (Lvl ${s.floor_level})</option>`;
+                }
+            });
+            document.getElementById('s_studio').innerHTML = sOpts;
+
+            // 2. Load Showtimes (Populate Table)
+            const shows = await fetch(API + "showtimes.php").then(r => r.json());
+            let html = '';
+            let bOpts = '<option value="">-- Select Showtime --</option>';
+
+            shows.forEach(s => {
+                const deleteBtn = currentUser.role === 'admin'
+                    ? `<button class="btn btn-sm btn-outline-danger ms-2" onclick="api_deleteShowtime(${s.showtime_id})"><i class="bi bi-trash"></i></button>`
+                    : '';
+
+                html += `
+            <tr>
+                <td><strong class="text-warning">${s.movie_title}</strong></td>
+                <td>${s.studio_name}</td>
+                <td>${s.start_time}</td>
+                <td>
+                    <span class="badge bg-success">$${s.price}</span>
+                    ${deleteBtn}
+                </td>
+            </tr>`;
+
+                bOpts += `<option value="${s.showtime_id}" data-price="${s.price}">
+                        ${s.movie_title} | ${s.start_time} ($${s.price})
+                      </option>`;
+            });
+
+            document.getElementById('scheduleTable').innerHTML = html;
+            document.getElementById('b_showtime').innerHTML = bOpts;
+        }
+
+        async function loadBookings() {
+            const bookings = await fetch(API + "bookings.php").then(r => r.json());
+            let html = '';
+
+            const myBookings = currentUser.role === 'admin' ? bookings : bookings.filter(b => b.username === currentUser.username);
+
+            myBookings.forEach(b => {
+                const dataStr = encodeURIComponent(JSON.stringify(b));
+
+                // Logic: Badge Color
+                const isPaid = b.payment_status === 'paid';
+                const badgeClass = isPaid ? 'bg-success' : 'bg-warning text-dark';
+                const statusLabel = isPaid ? 'PAID' : 'PENDING';
+
+                // Logic: Admin Actions
+                let actions = `<button class="btn btn-sm btn-light me-1" onclick="viewTicket('${dataStr}')"><i class="bi bi-qr-code"></i></button>`;
+
+                if (currentUser.role === 'admin') {
+                    // If pending, show "Confirm Payment" button (Checkmark)
+                    if (!isPaid) {
+                        actions += `<button class="btn btn-sm btn-success me-1" onclick="api_updatePayment(${b.booking_id}, 'paid')"><i class="bi bi-check-lg"></i></button>`;
+                    }
+                    // Cancel button
+                    actions += `<button class="btn btn-sm btn-danger" onclick="api_cancelBooking(${b.booking_id})"><i class="bi bi-x-lg"></i></button>`;
+                }
+
+                html += `
+            <tr>
+                <td>#${b.booking_id}</td>
+                <td>${b.username}</td>
+                <td>
+                    ${b.movie_title}<br>
+                    <small class="text-secondary">${b.seat_numbers} (${b.seats_count})</small>
+                </td>
+                <td><span class="badge ${badgeClass}">${statusLabel}</span></td>
+                <td>$${b.total_price}</td>
+                <td>${actions}</td>
+            </tr>`;
+            });
+            document.getElementById('bookingsTable').innerHTML = html;
+        }
+
+        function viewTicket(dataStr) {
+            const b = JSON.parse(decodeURIComponent(dataStr));
+            document.getElementById('t_movie').innerText = b.movie_title;
+            document.getElementById('t_genre').innerText = "CineMaster Pro";
+            const dt = new Date(b.start_time);
+            document.getElementById('t_date').innerText = dt.toLocaleDateString();
+            document.getElementById('t_time').innerText = dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('t_studio').innerText = b.studio_name || "Main Hall";
+            document.getElementById('t_seats').innerText = b.seat_numbers || (b.seats_count + " Seats");
+            document.getElementById('t_price').innerText = "$" + b.total_price;
+            const qrData = `BOOKING:${b.booking_id}|USER:${b.username}`;
+            document.getElementById('t_qr').src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(qrData)}`;
+            new bootstrap.Modal(document.getElementById('ticketModal')).show();
+        }
+
+        // --- ACTIONS ---
+
+        async function api_updatePayment(id, status) {
+            if (!confirm("Confirm payment received?")) return;
+
+            const res = await fetch(API + "bookings.php", {
+                method: 'PUT',
+                body: JSON.stringify({ id: id, status: status })
+            });
+
+            if (res.ok) {
+                loadBookings();
+                loadDashboard();
+            } else {
+                alert("Error updating payment.");
+            }
+        }
+
+        async function api_toggleStudio(id, newStatus) {
+            const res = await fetch(API + "studios.php", {
+                method: 'PUT',
+                body: JSON.stringify({ id: id, is_active: newStatus })
+            });
+
+            if (res.ok) {
+                loadStudios();
+                loadSchedule(); // Refresh dropdowns (closed studios shouldn't appear)
+            } else {
+                alert("Error updating status.");
+            }
+        }
+
+        async function api_addStudio() {
+            const data = {
+                name: document.getElementById('st_name').value,
+                capacity: document.getElementById('st_capacity').value,
+                floor_level: document.getElementById('st_floor').value, // <--- ADD THIS
+                screen_type: document.getElementById('st_type').value
+            }; const res = await fetch(API + "studios.php", { method: 'POST', body: JSON.stringify(data) });
+            if (res.ok) { alert("Studio Built!"); bootstrap.Modal.getInstance(document.getElementById('addStudioModal')).hide(); loadStudios(); loadSchedule(); }
+            else { alert("Error building studio."); }
+        }
+
+        async function api_deleteStudio(id) {
+            if (!confirm("Demolish this studio?")) return;
+            const res = await fetch(API + "studios.php", { method: 'DELETE', body: JSON.stringify({ id: id }) });
+            const result = await res.json();
+            if (res.ok) { alert(result.message); loadStudios(); } else { alert("Error: " + result.message); }
+        }
+
+        async function api_deleteShowtime(id) {
+            if (!confirm("Cancel this showtime?")) return;
+            const res = await fetch(API + "showtimes.php", { method: 'DELETE', body: JSON.stringify({ id: id }) });
+            if (res.ok) { alert("Showtime Cancelled."); loadSchedule(); loadDashboard(); } else { alert("Error cancelling showtime."); }
+        }
+
+        async function api_deleteMovie(id) {
+            if (!confirm("Delete movie?")) return;
+            const res = await fetch(API + "movies.php", { method: 'DELETE', body: JSON.stringify({ id: id }) });
+            if (res.ok) { alert("Movie Deleted."); loadMovies(); loadSchedule(); } else { alert("Error deleting movie."); }
+        }
+
+        async function api_cancelBooking(id) {
+            if (!confirm("Refund this ticket?")) return;
+            const res = await fetch(API + "bookings.php", { method: 'DELETE', body: JSON.stringify({ id: id }) });
+            if (res.ok) { alert("Booking Cancelled."); loadBookings(); loadDashboard(); } else { alert("Error cancelling booking."); }
+        }
+
+        async function prepareBookingModal() {
+            await loadSchedule();
+            if (currentUser.role === 'admin') {
+                document.getElementById('adminUserSelectDiv').style.display = 'block';
+                fetch(API + "users.php").then(r => r.json()).then(users => {
+                    let html = ''; users.forEach(u => html += `<option value="${u.user_id}">${u.username}</option>`);
+                    document.getElementById('b_userSelect').innerHTML = html;
+                });
+            } else {
+                document.getElementById('adminUserSelectDiv').style.display = 'none';
+            }
+            setTimeout(loadSeatMap, 500);
+        }
+
+        let currentSelection = []; let currentSeatPrice = 0;
+        async function loadSeatMap() {
+            const selectBox = document.getElementById('b_showtime');
+            const showtimeId = selectBox.value;
+            if (!showtimeId) { document.getElementById('seatMap').innerHTML = ''; document.getElementById('priceLabel').innerText = '$0.00'; return; }
+            const selectedOption = selectBox.options[selectBox.selectedIndex];
+            currentSeatPrice = parseFloat(selectedOption.getAttribute('data-price'));
+            if (isNaN(currentSeatPrice)) currentSeatPrice = 0;
+            const res = await fetch(API + "bookings.php?showtime_id=" + showtimeId);
+            const takenSeats = await res.json();
+            const rows = ['A', 'B', 'C', 'D', 'E'];
+            let html = ''; currentSelection = []; updateBookingUI();
+            rows.forEach(row => {
+                for (let i = 1; i <= 8; i++) {
+                    let seatId = row + i;
+                    let status = takenSeats.includes(seatId) ? 'taken' : 'available';
+                    let clickAction = status === 'taken' ? '' : `toggleSeat('${seatId}')`;
+                    html += `<div id="seat-${seatId}" class="seat ${status}" onclick="${clickAction}">${seatId}</div>`;
+                }
+            });
+            document.getElementById('seatMap').innerHTML = html;
+        }
+
+        function toggleSeat(seatId) {
+            const el = document.getElementById('seat-' + seatId);
+            if (currentSelection.includes(seatId)) { currentSelection = currentSelection.filter(s => s !== seatId); el.classList.remove('selected'); }
+            else { currentSelection.push(seatId); el.classList.add('selected'); }
+            updateBookingUI();
+        }
+
+        function updateBookingUI() {
+            document.getElementById('seatLabel').innerText = currentSelection.length > 0 ? currentSelection.join(', ') : "None";
+            const total = currentSelection.length * currentSeatPrice;
+            document.getElementById('priceLabel').innerText = "$" + total.toFixed(2);
+        }
+
+        async function api_bookTicket() {
+            // 1. Check if seats are selected
+            if (currentSelection.length === 0) {
+                alert("Please select at least one seat!");
+                return;
+            }
+
+            // 2. Get User ID
+            const targetUserId = currentUser.role === 'admin'
+                ? document.getElementById('b_userSelect').value
+                : currentUser.id;
+
+            // 3. Get Payment Method (This line caused the crash before because the HTML was missing)
+            const paymentMethod = document.getElementById('b_payment_method').value;
+
+            // 4. Build Data
+            const data = {
+                user_id: targetUserId,
+                showtime_id: document.getElementById('b_showtime').value,
+                seats_selected: currentSelection,
+                payment_status: paymentMethod
+            };
+
+            try {
+                const res = await fetch(API + "bookings.php", { method: 'POST', body: JSON.stringify(data) });
+                const result = await res.json();
+
+                if (res.ok) {
+                    alert("✅ " + result.message);
+                    bootstrap.Modal.getInstance(document.getElementById('bookingModal')).hide();
+                    loadBookings();
+                    if (currentUser.role === 'admin') loadDashboard();
+                } else {
+                    alert("❌ Error: " + result.message);
+                    loadSeatMap();
+                }
+            } catch (error) {
+                console.error(error);
+                alert("System Error: Check console for details.");
+            }
+        }
+
+        async function api_addMovie() {
+            const data = { title: document.getElementById('m_title').value, genre: document.getElementById('m_genre').value, duration_min: document.getElementById('m_duration').value, poster_url: document.getElementById('m_poster').value, rating: document.getElementById('m_rating').value, release_date: document.getElementById('m_release').value };
+            await fetch(API + "movies.php", { method: 'POST', body: JSON.stringify(data) });
+            bootstrap.Modal.getInstance(document.getElementById('addMovieModal')).hide(); loadMovies();
+        }
+
+        async function api_addSchedule() {
+            const data = {
+                movie_id: document.getElementById('s_movie').value,
+                studio_id: document.getElementById('s_studio').value,
+                start_time: document.getElementById('s_time').value,
+                price: document.getElementById('s_price').value
+            };
+
+            const res = await fetch(API + "showtimes.php", { method: 'POST', body: JSON.stringify(data) });
+
+            // [FIX] Always parse the JSON response to get the message
+            const result = await res.json();
+
+            if (res.ok) {
+                alert("✅ " + result.message);
+                bootstrap.Modal.getInstance(document.getElementById('addShowModal')).hide();
+                loadSchedule();
+            } else {
+                // [FIX] Display the specific error from PHP (e.g., "Conflict Found")
+                alert("❌ " + result.message);
+            }
+        }
+        init();
+    </script>
+</body>
+
+</html>
